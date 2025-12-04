@@ -1,0 +1,18 @@
+# Usa l'immagine base Python slim
+FROM python:3.13-slim
+
+# Imposta la directory di lavoro all'interno del container
+WORKDIR /app
+
+# Copia il file requirements.txt e installa le dipendenze (incluse requests e apscheduler)
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copia tutto il codice (il tuo app.py, ecc.)
+COPY . .
+
+# Espone la porta REST API (8001)
+EXPOSE 8001
+
+# Comando di avvio predefinito
+CMD ["python", "data_collector.py"]

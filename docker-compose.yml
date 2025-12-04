@@ -1,0 +1,96 @@
+services:
+
+  user_db:
+    image: mysql:8.0
+    container_name: mysql_db_container
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_USER: myuser
+      MYSQL_PASSWORD: mypassword
+      MYSQL_DATABASE: user_db
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -u myuser -pmypassword -e 'SELECT 1'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - user_db:/var/lib/mysql
+    networks:
+      - dsbd-network
+
+  data_db:
+    image: mysql:8.0
+    container_name: mysql_db2_container
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword2
+      MYSQL_USER: myuser2
+      MYSQL_PASSWORD: mypassword2
+      MYSQL_DATABASE: data_db
+    ports:
+      - "3307:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -u myuser2 -pmypassword2 -e 'SELECT 1'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - data_db:/var/lib/mysql
+    networks:
+      - dsbd-network
+
+  user_manager_service:
+    build:
+      context: .
+      dockerfile: Dockerfile.usermanager
+    container_name: user_manager_container
+    depends_on:
+      user_db:
+        condition: service_healthy
+    environment:
+      DB_HOST: user_db
+      DB_PORT: 3306
+      DB_USER: myuser
+      DB_PASSWORD: mypassword
+      DB_NAME: user_db
+      USER_MANAGER_GRPC_PORT: 18072
+    ports:
+      - "8000:8000"
+      - "18072:18072"
+    command: uvicorn user_manager:app --host 0.0.0.0 --port 8000
+    networks:
+      - dsbd-network
+
+  data_collector_service:
+    build:
+      context: .
+      dockerfile: Dockerfile.datacollector
+    container_name: data_collector_container
+    depends_on:
+      data_db: 
+        condition: service_healthy
+      user_manager_service:
+        condition: service_started
+    environment:
+      DB_HOST: data_db
+      DB_PORT: 3306
+      DB_USER: myuser2
+      DB_PASSWORD: mypassword2
+      DB_NAME: data_db
+      USER_MANAGER_GRPC_HOST: user_manager_service
+      USER_MANAGER_GRPC_PORT: 18072
+    ports:
+      - "8001:8001"
+    command: uvicorn data_collector:app --host 0.0.0.0 --port 8001
+    networks:
+      - dsbd-network
+
+volumes:
+  user_db:
+  data_db:
+
+networks:
+  dsbd-network:
+    driver: bridge
+

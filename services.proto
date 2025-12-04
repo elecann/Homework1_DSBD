@@ -1,0 +1,18 @@
+syntax = "proto3";
+package user_manager;
+
+// Servizio: L'interfaccia che lo User Manager deve implementare
+service UserManagerService {
+  // RPC: Metodo che il Data Collector chiamerà
+  rpc CheckUserExists (UserRequest) returns (UserResponse);
+}
+
+// Messaggio di Richiesta
+message UserRequest {
+  string email = 1;
+}
+
+// Messaggio di Risposta
+message UserResponse {
+  bool exists = 1;
+}

@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+mysql-connector-python  
+grpcio
+grpcio-tools
+requests                # Per le chiamate all'API OpenSky Network
+apscheduler             # Per i job di recupero dati ciclico
